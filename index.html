@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>BLACKTHORN MANOR — Kapitel I: Die Höhle</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' fill='%23070708'/><text x='50' y='68' font-size='58' text-anchor='middle' fill='%23b02a28' font-family='serif' font-weight='bold'>B</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Inter:wght@400;500;600;800&family=Crimson+Text:ital@0;1&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="scene"></div>
+
+<!-- cinematic overlays -->
+<div id="vignette"></div>
+<div id="damageVin"></div>
+<div id="sanityVin"></div>
+<div id="flashWhite"></div>
+<div id="fadeBlack"></div>
+<div class="letterbox" id="lbTop"></div>
+<div class="letterbox" id="lbBottom"></div>
+
+<!-- ============ LOADING ============ -->
+<div id="loadingScreen">
+  <div class="load-inner">
+    <div class="game-logo-small">BLACKTHORN</div>
+    <div class="load-title">MANOR</div>
+    <div class="load-sub">KAPITEL I — DIE HÖHLE</div>
+    <div class="load-bar-wrap"><div id="loadBar"></div></div>
+    <div class="load-row"><span id="loadPct">0%</span><span id="loadTip">Die Türen öffnen sich …</span></div>
+  </div>
+</div>
+
+<!-- ============ MAIN MENU (over live 3D scene) ============ -->
+<div id="mainMenu" class="hidden">
+  <div class="menu-gradient"></div>
+  <div class="menu-topbar">
+    <div class="topbar-logo"><span class="logo-diamond"></span> BLACKTHORN&nbsp;MANOR</div>
+    <div class="topbar-right"><span id="saveBadge" class="save-badge hidden">◆ SPIELSTAND GEFUNDEN</span><span class="topbar-ver">BUILD 1.0 · WEBGL</span></div>
+  </div>
+  <div class="menu-left">
+    <div class="menu-kicker">EIN PSYCHOLOGISCHER HORROR IN EGO-PERSPEKTIVE</div>
+    <h1 class="menu-title">BLACKTHORN<br><span>MANOR</span></h1>
+    <div class="menu-chapter">— KAPITEL I: DIE HÖHLE —</div>
+    <nav class="menu-nav">
+      <button class="menu-btn hidden" id="btnContinue"><span class="mb-bar"></span><span class="mb-main">FORTSETZEN</span><span class="mb-sub" id="continueMeta"></span></button>
+      <button class="menu-btn" id="btnNew"><span class="mb-bar"></span><span class="mb-main">NEUES SPIEL</span><span class="mb-sub">Jeder Durchlauf ist anders</span></button>
+      <button class="menu-btn" id="btnSettingsMain"><span class="mb-bar"></span><span class="mb-main">EINSTELLUNGEN</span><span class="mb-sub">Grafik · Sound · Steuerung</span></button>
+      <button class="menu-btn" id="btnHelp"><span class="mb-bar"></span><span class="mb-main">WIE MAN SPIELT</span><span class="mb-sub">Überlebenstipps &amp; Tasten</span></button>
+    </nav>
+    <div class="menu-note"> Gegenstände, Code &amp; Monster-Verhalten werden bei jedem Neustart neu gewürfelt.</div>
+  </div>
+  <div class="menu-footer">
+    <span>Three.js WebGL · Blender-GLB-Modelle · Alle Sounds prozedural erzeugt</span>
+    <span id="menuFooterRight">KEINE ANGST. ES SIEHT NUR SO AUS.</span>
+  </div>
+</div>
+
+<!-- ============ NEW GAME / DIFFICULTY ============ -->
+<div id="newGameModal" class="modal hidden">
+  <div class="modal-panel">
+    <div class="modal-kicker">NEUES KAPITEL</div>
+    <h2 class="modal-title">Wähle deinen Tod</h2>
+    <div class="diff-grid">
+      <button class="diff-card" data-diff="story">
+        <div class="diff-name">GESCHICHTE</div><div class="diff-stars">◆◇◇</div>
+        <p>Das Monster ist langsam, der Verstand hält länger. Für alle, die die Story erleben wollen.</p>
+      </button>
+      <button class="diff-card selected" data-diff="normal">
+        <div class="diff-name">NORMAL</div><div class="diff-stars">◆◆◇</div>
+        <p>Die volle Erfahrung. Das Haus jagt dich — aber deine Taschenlampe ist eine Waffe.</p>
+      </button>
+      <button class="diff-card" data-diff="nightmare">
+        <div class="diff-name">ALBTRAUM</div><div class="diff-stars">◆◆◆</div>
+        <p>Schneller, wütender, dunkler. Batterien sterben schneller. Viel Glück.</p>
+      </button>
+    </div>
+    <label class="seed-row">Eigener Zufalls-Seed <input id="seedInput" type="text" placeholder="leer = zufällig" maxlength="24"></label>
+    <div class="modal-actions">
+      <button class="btn-ghost" id="btnCancelNew">ABBRECHEN</button>
+      <button class="btn-primary" id="btnStartRun">KAPITEL BEGINNEN</button>
+    </div>
+    <p class="modal-warn"> Kopfhörer empfohlen. Taschenlampe <b>F</b> · Interagieren <b>E</b> · Journal <b>TAB</b></p>
+  </div>
+</div>
+
+<!-- ============ SETTINGS ============ -->
+<div id="settingsModal" class="modal hidden">
+  <div class="modal-panel wide">
+    <div class="modal-kicker">EINSTELLUNGEN</div>
+    <h2 class="modal-title">System</h2>
+    <div class="set-tabs">
+      <button class="set-tab selected" id="tabGeneralBtn">ALLGEMEIN</button>
+      <button class="set-tab" id="tabKeysBtn">TASTENBELEGUNG</button>
+    </div>
+    <div id="settingsGeneral">
+    <div class="settings-grid">
+      <div class="set-row"><label>Gesamtlautstärke</label><input type="range" id="setVolume" min="0" max="100" value="80"><span class="set-val" id="setVolumeVal">80%</span></div>
+      <div class="set-row"><label>Maus-Sensitivität</label><input type="range" id="setSens" min="30" max="300" value="100"><span class="set-val" id="setSensVal">1.00×</span></div>
+      <div class="set-row"><label>Sichtfeld (FOV)</label><input type="range" id="setFov" min="65" max="100" value="78"><span class="set-val" id="setFovVal">78°</span></div>
+      <div class="set-row"><label>Grafikqualität</label>
+        <select id="setQuality">
+          <option value="low">NIEDRIG — schnell</option>
+          <option value="medium">MITTEL</option>
+          <option value="high" selected>HOCH</option>
+          <option value="ultra">ULTRA — Filmlook</option>
+        </select><span></span>
+      </div>
+      <div class="set-row"><label>Filmkorn &amp; Vignette</label><input type="checkbox" id="setGrain" checked><span class="set-hint">Unreal-Feel</span></div>
+      <div class="set-row"><label>Y-Achse invertieren</label><input type="checkbox" id="setInvert"><span class="set-hint">Maus hoch = runter</span></div>
+      <div class="set-row"><label>Untertitel der Flüsterstimmen</label><input type="checkbox" id="setSubtitles" checked><span class="set-hint">…sie sprechen zu dir</span></div>
+      <div class="set-row"><label>Zielmarkierung anzeigen</label><input type="checkbox" id="setMarker" checked><span class="set-hint">Lichtstrahl + Richtungspfeil zum nächsten Ziel</span></div>
+    </div>
+    </div>
+    <div id="settingsKeys" class="hidden">
+      <p class="keys-hint">Klicke auf eine Belegung und drücke die neue Taste. ESC bricht ab. Die Pfeiltasten funktionieren immer zusätzlich zum Laufen. Pause bleibt ESC (Browser-Vorgabe), Umschauen immer die Maus.</p>
+      <div id="keybindList"></div>
+      <div class="keys-reset-row"><button class="btn-ghost" id="btnResetKeys">ALLE ZURÜCKSETZEN</button></div>
+    </div>
+    <div class="modal-actions"><button class="btn-primary" id="btnCloseSettings">FERTIG</button></div>
+  </div>
+</div>
+
+<!-- ============ HELP ============ -->
+<div id="helpModal" class="modal hidden">
+  <div class="modal-panel wide">
+    <div class="modal-kicker">ÜBERLEBENSHANDBUCH</div>
+    <h2 class="modal-title">Wie das Haus funktioniert</h2>
+    <div class="help-cols">
+      <div>
+        <h3>STEUERUNG</h3>
+        <div class="help-table">
+          <span><b id="helpMove">W A S D</b></span><span>Laufen (auch Pfeiltasten)</span>
+          <span><b>MAUS</b></span><span>Umsehen (Klick sperrt den Cursor, Ziehen geht auch)</span>
+          <span><b id="helpSprint">SHIFT</b></span><span>Sprinten (Ausdauer!)</span>
+          <span><b id="helpCrouch">STRG / C</b></span><span>Schleichen / Ducken</span>
+          <span><b id="helpInteract">E</b></span><span>Interagieren / Aufheben</span>
+          <span><b id="helpFlash">F</b></span><span>Taschenlampe an/aus &amp; „Waffe“</span>
+          <span><b id="helpJournal">TAB</b></span><span>Journal &amp; Notizen</span>
+          <span><b>GAMEPAD</b></span><span>Sticks laufen/schauen · A = Interagieren · X = Lampe · Start = Pause</span>
+          <span><b>ESC</b></span><span>Pause</span>
+        </div>
+        <p class="help-p" style="margin-top:12px">Alle Tasten kannst du unter <b>Einstellungen → Tastenbelegung</b> frei umbelegen.</p>
+      </div>
+      <div>
+        <h3>ZIEL</h3>
+        <p class="help-p">Finde den <b>Messingschlüssel</b> → öffne den Keller → ersetze die <b>Sicherung</b> → öffne die Kapelle. Knacke den <b>Safe</b> in der Bibliothek (Code aus den Hinweisen!) → <b>Silberschlüssel</b> → Studienzimmer. Sammle die <b>3 Relikte</b>, vollziehe das Ritual in der Kapelle … und überlebe.</p>
+        <h3>DAS MONSTER</h3>
+        <p class="help-p">Es erstarrt, wenn du es <b>ansiehst</b>. Deine Taschenlampe <b>verbrennt</b> es regelrecht, wenn du sie lange genug darauf richtest. Im Dunkeln &amp; bei Blickkontakt verlierst du <b>Verstand</b> — bei 0 siehst du Dinge, die nicht da sind.</p>
+        <h3> variation</h3>
+        <p class="help-p">8 von 14 Seiten, Schlüsselverstecke, Safe-Code, Monster-Persönlichkeiten (Schattenmann / Kriecher / Braut) und die Jumpscare-Events werden <b>jedes Mal neu gewürfelt</b>.</p>
+      </div>
+    </div>
+    <div class="modal-actions"><button class="btn-primary" id="btnCloseHelp">VERSTANDEN</button></div>
+  </div>
+</div>
+
+<!-- ============ HUD ============ -->
+<div id="hud" class="hidden">
+  <div id="objectivePanel">
+    <div class="obj-head"><span class="obj-diamond"></span>ZIEL <span id="chapterTag">KAPITEL I</span><span class="obj-page" id="pageCounter">SEITEN 0/8</span></div>
+    <div id="objectiveText">Das Herrenhaus erkunden</div>
+    <div id="objectiveSub"></div>
+    <div id="objDir"><span id="objArrow">▲</span><span id="objDist">Ziel · — m</span></div>
+    <div id="objectiveSteps"></div>
+  </div>
+  <div id="statusPanel">
+    <div id="roomLabel">EINGANGSHALLE</div>
+    <div id="sanityState">RUHIG</div>
+  </div>
+
+  <div id="crosshair"><span class="ch-dot"></span><span class="ch-ring"></span></div>
+  <div id="interactPrompt" class="hidden"><span id="interactKey">E</span><span id="interactLabel">Aufheben</span></div>
+  <div id="centerMsg" class="hidden"><div id="centerMsgTitle"></div><div id="centerMsgSub"></div></div>
+  <div id="subtitle"></div>
+  <div id="lockHint"> Klicke ins Bild zum Sperren — WASD / Pfeiltasten = Laufen · Maus = Umsehen · E = Interagieren · F = Lampe</div>
+  <div id="toast"></div>
+
+  <div id="vitals">
+    <div class="vital-row"><span class="vital-icon hp"><svg viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg></span><span class="vital-label">GESUNDHEIT</span>
+      <div class="bar"><div class="bar-fill hp" id="healthFill"></div><div class="bar-stripes"></div></div><span class="vital-val" id="healthVal">100</span></div>
+    <div class="vital-row"><span class="vital-icon san"><svg viewBox="0 0 24 24"><path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/></svg></span><span class="vital-label">VERSTAND</span>
+      <div class="bar"><div class="bar-fill san" id="sanityFill"></div><div class="bar-stripes"></div></div><span class="vital-val" id="sanityVal">100</span></div>
+    <div class="vital-row"><span class="vital-icon sta"><svg viewBox="0 0 24 24"><path d="M13 2 4.5 13.5H11L9.5 22 19 10h-6.5L13 2z"/></svg></span><span class="vital-label">AUSDAUER</span>
+      <div class="bar small"><div class="bar-fill sta" id="staminaFill"></div><div class="bar-stripes"></div></div><span class="vital-val" id="staminaVal">100</span></div>
+  </div>
+
+  <div id="equipPanel">
+    <div class="equip-head">
+      <span> TASCHENLAMPE <b class="kbd-mini">F</b></span><span id="flashState">AN</span>
+    </div>
+    <div class="bar battery"><div class="bar-fill bat" id="batteryFill"></div><div class="bar-stripes"></div></div>
+    <div class="battery-row"><span>BATTERIE</span><span id="batteryVal">100%</span></div>
+    <div id="chapterRes" class="hidden"><span>◆ SEELEN <b id="resSouls">0</b></span><span> HOLZ <b id="resWood">0</b></span></div>
+    <div id="inventory">
+      <div class="inv-slot" data-item="brass" title="Messingschlüssel"><svg viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2"><circle cx="8" cy="8" r="4"/><path d="M11 11 L20 20 M16 16 l3-1 M13.5 13.5 l2.5-.5"/></g></svg><span>MESSING</span></div>
+      <div class="inv-slot" data-item="fuse" title="Sicherung"><svg viewBox="0 0 24 24"><path d="M13 2 L5 13 h5 l-1 9 8-11 h-5 z" fill="currentColor"/></svg><span>SICHERUNG</span></div>
+      <div class="inv-slot" data-item="silver" title="Silberschlüssel"><svg viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2"><circle cx="8" cy="8" r="4"/><path d="M11 11 L20 20 M16 16 l3-1 M13.5 13.5 l2.5-.5"/></g></svg><span>SILBER</span></div>
+      <div class="inv-slot relic" data-item="medallion" title="Sonnenmedaillon"><svg viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.5 4.5l2 2M17.5 17.5l2 2M19.5 4.5l-2 2M6.5 17.5l-2 2"/></g></svg><span>MEDAILLON</span></div>
+      <div class="inv-slot relic" data-item="chalice" title="Silberkelch"><svg viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 3h14c0 5-3 8-7 8S5 8 5 3z"/><path d="M12 11v5M8 21h8M12 16v5"/></g></svg><span>KELCH</span></div>
+      <div class="inv-slot relic" data-item="idol" title="Mondgöttin-Idol"><svg viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3 L20 12 L12 21 L4 12 Z"/><circle cx="12" cy="12" r="3"/></g></svg><span>IDOL</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ PAUSE ============ -->
+<div id="pauseMenu" class="hidden">
+  <div class="pause-panel">
+    <div class="modal-kicker">PAUSE</div>
+    <h2 class="pause-title">Einen Moment Ruhe …</h2>
+    <div id="pauseStats"></div>
+    <div id="pauseObjective"></div>
+    <nav class="pause-nav">
+      <button class="menu-btn" data-pause="resume"><span class="mb-bar"></span><span class="mb-main">WEITERSPIELEN</span></button>
+      <button class="menu-btn" data-pause="settings"><span class="mb-bar"></span><span class="mb-main">EINSTELLUNGEN</span></button>
+      <button class="menu-btn" data-pause="save"><span class="mb-bar"></span><span class="mb-main">SPIEL SPEICHERN</span></button>
+      <button class="menu-btn danger" data-pause="restart"><span class="mb-bar"></span><span class="mb-main">KAPITEL NEU STARTEN</span></button>
+      <button class="menu-btn" data-pause="menu"><span class="mb-bar"></span><span class="mb-main">HAUPTMENÜ</span></button>
+    </nav>
+  </div>
+</div>
+
+<!-- ============ JOURNAL ============ -->
+<div id="journal" class="hidden">
+  <div class="journal-panel">
+    <div class="journal-side">
+      <div class="modal-kicker">JOURNAL</div>
+      <h3>DIE GESCHICHTE</h3>
+      <p id="journalStory" class="journal-story"></p>
+      <h3>Ziele</h3>
+      <ol id="journalObjectives"></ol>
+      <h3>Gesammelte Seiten</h3>
+      <div id="journalNotes"><p class="journal-empty">Noch keine Seiten gefunden. Sie liegen überall im Haus …</p></div>
+      <div id="journalStats"></div>
+    </div>
+    <div class="journal-main">
+      <div id="noteReaderTitle">Wähle eine Seite</div>
+      <div id="noteReaderBody">Links eine gefundene Seite anklicken, um sie erneut zu lesen.</div>
+      <div class="journal-hint"><b>TAB</b> oder <b>ESC</b> zum Schließen · Spiel pausiert</div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ SAFE ============ -->
+<div id="safeModal" class="hidden">
+  <div class="safe-panel">
+    <div class="safe-title">SAFE — BIBLIOTHEK</div>
+    <div id="safeDisplay"><span>-</span><span>-</span><span>-</span><span>-</span></div>
+    <div id="safeHint">4-stelliger Code. Hinweise stecken im Haus.</div>
+    <div class="safe-pad">
+      <button data-digit="1">1</button><button data-digit="2">2</button><button data-digit="3">3</button>
+      <button data-digit="4">4</button><button data-digit="5">5</button><button data-digit="6">6</button>
+      <button data-digit="7">7</button><button data-digit="8">8</button><button data-digit="9">9</button>
+      <button id="btnSafeClear">C</button><button data-digit="0">0</button><button id="safeClose"></button>
+    </div>
+    <div id="safeMsg"></div>
+  </div>
+</div>
+
+<!-- ============ NOTE READER ============ -->
+<div id="noteModal" class="hidden">
+  <div class="note-paper">
+    <div id="noteTitle"></div>
+    <div id="noteBody"></div>
+    <button class="btn-ghost" id="btnCloseNote">WEGLEGEN [E]</button>
+  </div>
+</div>
+
+<!-- ============ UPGRADE / REST (campfire) ============ -->
+<div id="upgradeModal" class="modal hidden">
+  <div class="modal-panel">
+    <div class="modal-kicker">LAGERFEUER</div>
+    <h2 class="modal-title">Rasten &amp; Verbessern</h2>
+    <div id="upgradeRes" class="upgrade-res"></div>
+    <div id="upgradeList"></div>
+    <div class="modal-actions">
+      <button class="btn-ghost" id="btnRest">RASTEN (3 Holz)</button>
+      <button class="btn-primary" id="btnCloseUpgrade">WEITER</button>
+    </div>
+    <p class="modal-warn">Seelenlicht &amp; Holz findest du im Wald und im Dorf. Verbessern hilft — gegen *es*.</p>
+  </div>
+</div>
+
+<!-- ============ DEATH / WIN ============ -->
+<div id="deathScreen" class="hidden">
+  <div class="end-inner">
+    <div class="end-kicker">ES HAT DICH GEFUNDEN</div>
+    <h2 class="end-title blood">DU WURDEST<br>GEHOLT</h2>
+    <div id="deathStats" class="end-stats"></div>
+    <div class="end-actions">
+      <button class="btn-primary" id="btnRespawn">AM EINGANG ERWACHEN</button>
+      <button class="btn-ghost" id="btnRestartFromDeath">KAPITEL NEU WÜRFELN</button>
+    </div>
+    <p class="end-note">Fortschritt bleibt erhalten — aber dein Verstand leidet.</p>
+  </div>
+</div>
+
+<div id="winScreen" class="hidden">
+  <div class="end-inner">
+    <div class="end-kicker">DER REGEN LÄSST NACH. DER DAWN KOMMT.</div>
+    <h2 class="end-title dawn">DU BIST<br>ENTKOMMEN</h2>
+    <div id="winRank"></div>
+    <div id="winStats" class="end-stats"></div>
+    <div class="end-actions">
+      <button class="btn-primary" id="btnToForest">WEITER IN DEN WALD →</button>
+      <button class="btn-primary" id="btnPlayAgain">NEUER DURCHLAUF (NEU GEWÜRFELT)</button>
+      <button class="btn-ghost" id="btnWinMenu">HAUPTMENÜ</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ INTRO ============ -->
+<div id="introScreen" class="hidden">
+  <div id="introText"></div>
+  <div id="introSkip">KLICKEN ZUM ÜBERSPRINGEN</div>
+</div>
+
+<!-- ============ TOUCH ============ -->
+<div id="touchControls" class="hidden">
+  <div id="joyBase"><div id="joyStick"></div></div>
+  <div class="touch-btns">
+    <button id="btnTouchInteract">E</button>
+    <button id="btnTouchFlash">LAMPE</button>
+    <button id="btnTouchSprint">»</button>
+    <button id="btnTouchJournal">≡</button>
+  </div>
+</div>
+
+<script type="module" src="js/main.js?v=13"></script>
+</body>
+</html>
